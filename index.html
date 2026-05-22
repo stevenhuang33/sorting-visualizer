@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sorting Algorithm Visualizer</title>
+  <style>
+    /* ── Reset & Base ──────────────────────────────────────── */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg:          #0f1117;
+      --surface:     #1a1d27;
+      --surface-hi:  #242836;
+      --border:      #2e3348;
+      --text:        #e2e4ed;
+      --text-dim:    #8b90a5;
+      --accent:      #6c8cff;
+      --accent-glow: rgba(108,140,255,.25);
+      --compare:     #f5a623;
+      --swap:        #ff4d6a;
+      --sorted:      #2ec47a;
+      --bar-default: #3d6fc5;
+      --bar-radius:  4px;
+    }
+
+    html { font-size: 16px; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem 1rem;
+      overflow-x: hidden;
+    }
+
+    /* ── Header ────────────────────────────────────────────── */
+    header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, var(--accent), #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    header p {
+      color: var(--text-dim);
+      font-size: .85rem;
+      margin-top: .25rem;
+    }
+
+    /* ── Controls Panel ────────────────────────────────────── */
+    .controls {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem 2rem;
+      align-items: flex-end;
+      justify-content: center;
+      max-width: 900px;
+      width: 100%;
+      margin-bottom: 1.25rem;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: .3rem;
+      min-width: 140px;
+    }
+    .control-group label {
+      font-size: .7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--text-dim);
+    }
+
+    /* Select */
+    select {
+      appearance: none;
+      background: var(--surface-hi);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: .5rem 2rem .5rem .75rem;
+      font-size: .85rem;
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238b90a5' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right .65rem center;
+      transition: border-color .2s;
+    }
+    select:focus, select:hover { border-color: var(--accent); }
+    select:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* Range sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--surface-hi);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 6px var(--accent-glow);
+      cursor: pointer;
+      transition: transform .15s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px; height: 18px;
+      border-radius: 50%; border: none;
+      background: var(--accent);
+      box-shadow: 0 0 6px var(--accent-glow);
+      cursor: pointer;
+    }
+    input[type="range"]:disabled { opacity: .5; cursor: not-allowed; }
+
+    .slider-value {
+      font-size: .78rem;
+      color: var(--text);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      padding: .55rem 1.15rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-hi);
+      color: var(--text);
+      font-size: .85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all .2s;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: rgba(108,140,255,.08);
+    }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: #5a7af0;
+      border-color: #5a7af0;
+    }
+    .btn-danger {
+      border-color: var(--swap);
+      color: var(--swap);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(255,77,106,.1);
+    }
+
+    /* ── Legend ────────────────────────────────────────────── */
+    .legend {
+      display: flex;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 1rem;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      font-size: .72rem;
+      color: var(--text-dim);
+    }
+    .legend-swatch {
+      width: 12px; height: 12px;
+      border-radius: 3px;
+    }
+
+    /* ── Visualizer Board ──────────────────────────────────── */
+    .board-wrapper {
+      width: 100%;
+      max-width: 900px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem 1.25rem 1rem;
+      position: relative;
+    }
+
+    .board {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 1px;
+      height: 400px;
+      padding: 0 .5rem;
+    }
+
+    .bar {
+      flex: 1;
+      max-width: 60px;
+      min-width: 2px;
+      background: var(--bar-default);
+      border-radius: var(--bar-radius) var(--bar-radius) 0 0;
+      transition: background-color .12s, height .12s;
+      position: relative;
+    }
+    .bar.comparing   { background: var(--compare); box-shadow: 0 0 8px rgba(245,166,35,.35); }
+    .bar.swapping     { background: var(--swap); box-shadow: 0 0 8px rgba(255,77,106,.35); }
+    .bar.sorted       { background: var(--sorted); }
+
+    /* Value tooltip on hover */
+    .bar::after {
+      content: attr(data-value);
+      position: absolute;
+      bottom: calc(100% + 4px);
+      left: 50%;
+      transform: translateX(-50%) scale(0);
+      font-size: .65rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-hi);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 6px;
+      white-space: nowrap;
+      pointer-events: none;
+      transition: transform .15s;
+      z-index: 2;
+    }
+    .bar:hover::after { transform: translateX(-50%) scale(1); }
+
+    /* ── Stats bar ─────────────────────────────────────────── */
+    .stats {
+      display: flex;
+      gap: 1.5rem;
+      justify-content: center;
+      margin-top: 1rem;
+      font-size: .75rem;
+      color: var(--text-dim);
+    }
+    .stats span { font-variant-numeric: tabular-nums; }
+
+    /* ── Status indicator ──────────────────────────────────── */
+    .status {
+      text-align: center;
+      margin-top: .6rem;
+      font-size: .8rem;
+      min-height: 1.4em;
+      transition: color .2s;
+    }
+    .status.idle { color: var(--text-dim); }
+    .status.running { color: var(--compare); }
+    .status.complete { color: var(--sorted); }
+
+    /* ── Responsive ────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      body { padding: 1rem .5rem; }
+      .controls { padding: 1rem; gap: .8rem 1rem; }
+      .control-group { min-width: 120px; }
+      .board { height: 280px; }
+      header h1 { font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Sorting Algorithm Visualizer</h1>
+    <p>Watch how different algorithms sort data step by step</p>
+  </header>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="control-group">
+      <label for="algorithm">Algorithm</label>
+      <select id="algorithm">
+        <option value="bubble">Bubble Sort</option>
+        <option value="selection">Selection Sort</option>
+        <option value="insertion">Insertion Sort</option>
+        <option value="merge">Merge Sort</option>
+        <option value="quick">Quick Sort</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="arraySize">Array Size: <span class="slider-value" id="sizeValue">50</span></label>
+      <input type="range" id="arraySize" min="5" max="150" value="50">
+    </div>
+
+    <div class="control-group">
+      <label for="speed">Speed: <span class="slider-value" id="speedValue">50 ms</span></label>
+      <input type="range" id="speed" min="1" max="500" value="50">
+    </div>
+
+    <button class="btn btn-primary" id="startBtn">▶ Start Sort</button>
+    <button class="btn btn-danger" id="stopBtn" disabled>■ Stop</button>
+    <button class="btn" id="resetBtn">↺ New Array</button>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-swatch" style="background:var(--bar-default)"></div>Unsorted</div>
+    <div class="legend-item"><div class="legend-swatch" style="background:var(--compare)"></div>Comparing</div>
+    <div class="legend-item"><div class="legend-swatch" style="background:var(--swap)"></div>Swapping</div>
+    <div class="legend-item"><div class="legend-swatch" style="background:var(--sorted)"></div>Sorted</div>
+  </div>
+
+  <!-- Visualizer -->
+  <div class="board-wrapper">
+    <div class="board" id="board"></div>
+    <div class="stats">
+      <span>Comparisons: <strong id="compCount">0</strong></span>
+      <span>Swaps: <strong id="swapCount">0</strong></span>
+      <span>Passes: <strong id="passCount">0</strong></span>
+    </div>
+  </div>
+
+  <div class="status idle" id="status">Ready — choose an algorithm and press Start</div>
+
+  <script>
+    /* ═══════════════════════════════════════════════════════════
+       SORTING VISUALIZER — Core Logic
+       ═══════════════════════════════════════════════════════════ */
+
+    // ── DOM refs ──────────────────────────────────────────────
+    const board        = document.getElementById('board');
+    const algSelect    = document.getElementById('algorithm');
+    const sizeSlider   = document.getElementById('arraySize');
+    const speedSlider  = document.getElementById('speed');
+    const sizeValue    = document.getElementById('sizeValue');
+    const speedValue   = document.getElementById('speedValue');
+    const startBtn     = document.getElementById('startBtn');
+    const stopBtn      = document.getElementById('stopBtn');
+    const resetBtn     = document.getElementById('resetBtn');
+    const statusEl     = document.getElementById('status');
+    const compCountEl  = document.getElementById('compCount');
+    const swapCountEl  = document.getElementById('swapCount');
+    const passCountEl  = document.getElementById('passCount');
+
+    // ── State ─────────────────────────────────────────────────
+    let array          = [];
+    let bars           = [];          // DOM bar elements
+    let sorting        = false;
+    let stopRequested  = false;
+    let comparisons    = 0;
+    let swaps          = 0;
+    let passes         = 0;
+
+    // ── Helpers ───────────────────────────────────────────────
+
+    /** Sleep for `ms` milliseconds (non-blocking). */
+    function sleep(ms = 0) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    /** Update comparison/swap/pass counters in the DOM. */
+    function updateStats() {
+      compCountEl.textContent = comparisons;
+      swapCountEl.textContent = swaps;
+      passCountEl.textContent = passes;
+    }
+
+    /** Reset counters. */
+    function resetStats() {
+      comparisons = 0; swaps = 0; passes = 0;
+      updateStats();
+    }
+
+    /** Set UI status text and class. */
+    function setStatus(msg, cls = 'idle') {
+      statusEl.textContent = msg;
+      statusEl.className = 'status ' + cls;
+    }
+
+    /** Lock / unlock controls during sorting. */
+    function setControlsDisabled(disabled) {
+      algSelect.disabled    = disabled;
+      sizeSlider.disabled   = disabled;
+      startBtn.disabled     = disabled;
+      stopBtn.disabled      = !disabled;
+      resetBtn.disabled     = disabled;
+    }
+
+    // ── Array generation & rendering ──────────────────────────
+
+    /** Generate random array and render bars. */
+    function generateAndRender(size) {
+      const maxVal = 100;
+      array = Array.from({ length: size }, () => Math.floor(Math.random() * maxVal) + 1);
+      renderBars();
+      resetStats();
+      setStatus(`Ready — ${size} elements · Choose an algorithm and press Start`, 'idle');
+    }
+
+    /** Create or update bar elements to match `array`. */
+    function renderBars(highlights = {}) {
+      // `highlights` = { compare: [indices], swap: [indices], sorted: [indices] }
+      const maxValue = Math.max(...array);
+      const currentCount = bars.length;
+      const targetCount  = array.length;
+
+      // Adjust bar count
+      if (currentCount < targetCount) {
+        for (let i = currentCount; i < targetCount; i++) {
+          const bar = document.createElement('div');
+          bar.className = 'bar';
+          bar.dataset.index = i;
+          board.appendChild(bar);
+          bars.push(bar);
+        }
+      } else if (currentCount > targetCount) {
+        while (bars.length > targetCount) {
+          const removed = bars.pop();
+          removed.remove();
+        }
+      }
+
+      // Update heights and colors
+      for (let i = 0; i < array.length; i++) {
+        const bar = bars[i];
+        const h = (array[i] / maxValue) * 100;
+        bar.style.height = h + '%';
+        bar.dataset.value = array[i];
+
+        // Reset base class
+        bar.className = 'bar';
+        if (highlights.sorted && highlights.sorted.includes(i)) {
+          bar.classList.add('sorted');
+        } else if (highlights.swap && highlights.swap.includes(i)) {
+          bar.classList.add('swapping');
+        } else if (highlights.compare && highlights.compare.includes(i)) {
+          bar.classList.add('comparing');
+        }
+      }
+    }
+
+    /** Swap two values in the array, update DOM, record stats. */
+    async function swapBars(i, j) {
+      [array[i], array[j]] = [array[j], array[i]];
+      swaps++;
+      passes++;
+      updateStats();
+      renderBars({ swap: [i, j] });
+      await sleep(getDelay());
+      renderBars();
+    }
+
+    /** Swap visual heights only (used by merge sort's merge step). */
+    function swapHeights(i, j) {
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+
+    /** Get current delay from speed slider. Higher slider = faster (smaller delay). */
+    function getDelay() {
+      // Map slider 1-500 → delay 500-1ms (inverted)
+      return 501 - parseInt(speedSlider.value, 10);
+    }
+
+    // ── Algorithm wrappers (async, check for stop) ────────────
+
+    /** Check if user requested a stop. */
+    async function checkStop() {
+      if (stopRequested) {
+        sorting = false;
+        setControlsDisabled(false);
+        startBtn.disabled = false;
+        setStatus('Stopped by user', 'idle');
+        throw new Error('Sorting stopped');
+      }
+    }
+
+    // ── Bubble Sort ───────────────────────────────────────────
+    async function bubbleSort() {
+      const n = array.length;
+      for (let i = 0; i < n - 1; i++) {
+        passes++;
+        let swapped = false;
+        for (let j = 0; j < n - 1 - i; j++) {
+          if (stopRequested) return;
+          comparisons++;
+          updateStats();
+          renderBars({ compare: [j, j + 1] });
+          await checkStop();
+          await sleep(getDelay());
+
+          if (array[j] > array[j + 1]) {
+            await swapBars(j, j + 1);
+            swapped = true;
+          }
+        }
+        // Mark last element of this pass as sorted
+        renderBars({ sorted: Array.from({ length: n - i }, (_, k) => n - 1 - k) });
+        await sleep(getDelay() / 2);
+        if (!swapped) break;
+      }
+      // Ensure all sorted
+      renderBars({ sorted: Array.from({ length: n }, (_, i) => i) });
+    }
+
+    // ── Selection Sort ────────────────────────────────────────
+    async function selectionSort() {
+      const n = array.length;
+      for (let i = 0; i < n - 1; i++) {
+        passes++;
+        let minIdx = i;
+        renderBars({ compare: [minIdx] });
+        await sleep(getDelay());
+
+        for (let j = i + 1; j < n; j++) {
+          if (stopRequested) return;
+          comparisons++;
+          updateStats();
+          // Show both current min and the scanning element
+          renderBars({ compare: [minIdx, j] });
+          await sleep(getDelay());
+
+          if (array[j] < array[minIdx]) {
+            minIdx = j;
+            renderBars({ compare: [minIdx] });
+            await sleep(getDelay());
+          }
+        }
+        if (minIdx !== i) {
+          await swapBars(i, minIdx);
+        }
+        // Mark sorted prefix
+        const sorted = Array.from({ length: i + 1 }, (_, k) => k);
+        renderBars({ sorted });
+      }
+      const n2 = array.length;
+      renderBars({ sorted: Array.from({ length: n2 }, (_, i) => i) });
+    }
+
+    // ── Insertion Sort ────────────────────────────────────────
+    async function insertionSort() {
+      const n = array.length;
+      // First element is trivially sorted
+      renderBars({ sorted: [0] });
+      await sleep(getDelay());
+
+      for (let i = 1; i < n; i++) {
+        passes++;
+        let j = i;
+        while (j > 0) {
+          if (stopRequested) return;
+          comparisons++;
+          updateStats();
+          renderBars({ compare: [j - 1, j], sorted: Array.from({ length: i }, (_, k) => k) });
+          await sleep(getDelay());
+
+          if (array[j - 1] <= array[j]) break;
+
+          await swapBars(j - 1, j);
+          j--;
+        }
+        // Mark all elements up to i as sorted
+        const sorted = Array.from({ length: i + 1 }, (_, k) => k);
+        renderBars({ sorted });
+        await sleep(getDelay());
+      }
+      renderBars({ sorted: Array.from({ length: n }, (_, i) => i) });
+    }
+
+    // ── Merge Sort ────────────────────────────────────────────
+    async function mergeSort() {
+      await _mergeSort(0, array.length - 1);
+    }
+
+    async function _mergeSort(left, right) {
+      if (left >= right) return;
+      if (stopRequested) return;
+      const mid = Math.floor((left + right) / 2);
+      await _mergeSort(left, mid);
+      await _mergeSort(mid + 1, right);
+      await merge(left, mid, right);
+    }
+
+    async function merge(left, mid, right) {
+      passes++;
+      const temp = [];
+      let i = left, j = mid + 1;
+
+      // Collect indices that are part of this merge range for visual emphasis
+      while (i <= mid && j <= right) {
+        if (stopRequested) return;
+        comparisons++;
+        updateStats();
+
+        // Highlight the two elements being compared
+        renderBars({
+          compare: [i, j],
+          sorted: Array.from({ length: left }, (_, k) => k).concat(
+                  Array.from({ length: right + 1 }, (_, k) => k + right + 1 - right).filter(x => x > right)
+          )
+        });
+        // Simplified: just highlight the current merge window
+        renderBars({ compare: [i, j] });
+        await sleep(getDelay());
+
+        if (array[i] <= array[j]) {
+          temp.push(array[i++]);
+        } else {
+          temp.push(array[j++]);
+        }
+      }
+      while (i <= mid) {
+        if (stopRequested) return;
+        comparisons++;
+        temp.push(array[i++]);
+      }
+      while (j <= right) {
+        if (stopRequested) return;
+        comparisons++;
+        temp.push(array[j++]);
+      }
+
+      // Write sorted values back and highlight
+      for (let k = 0; k < temp.length; k++) {
+        if (stopRequested) return;
+        array[left + k] = temp[k];
+        swaps++;
+        updateStats();
+        renderBars({ swap: [left + k] });
+        await sleep(getDelay() / 3);
+      }
+      renderBars({ sorted: Array.from({ length: right + 1 }, (_, k) => k) });
+    }
+
+    // ── Quick Sort ────────────────────────────────────────────
+    async function quickSort() {
+      await _quickSort(0, array.length - 1);
+    }
+
+    async function _quickSort(low, high) {
+      if (low >= high) return;
+      if (stopRequested) return;
+      const pi = await partition(low, high);
+      if (stopRequested) return;
+      await _quickSort(low, pi - 1);
+      await _quickSort(pi + 1, high);
+    }
+
+    async function partition(low, high) {
+      passes++;
+      const pivot = array[high];
+      let i = low - 1;
+
+      renderBars({ compare: [high] });
+      await sleep(getDelay());
+
+      for (let j = low; j < high; j++) {
+        if (stopRequested) return -1;
+        comparisons++;
+        updateStats();
+        renderBars({ compare: [j, high] });
+        await sleep(getDelay());
+
+        if (array[j] <= pivot) {
+          i++;
+          if (i !== j) {
+            await swapBars(i, j);
+          }
+        }
+      }
+      await swapBars(i + 1, high);
+      renderBars({ sorted: [i + 1] });
+      return i + 1;
+    }
+
+    // ── Main sort dispatcher ──────────────────────────────────
+
+    async function startSort() {
+      if (sorting) return;
+      stopRequested = false;
+      sorting = true;
+      resetStats();
+      setControlsDisabled(true);
+      setStatus('Sorting...', 'running');
+
+      const alg = algSelect.value;
+      try {
+        switch (alg) {
+          case 'bubble':    await bubbleSort();    break;
+          case 'selection': await selectionSort(); break;
+          case 'insertion': await insertionSort(); break;
+          case 'merge':     await mergeSort();     break;
+          case 'quick':     await quickSort();     break;
+        }
+        if (!stopRequested) {
+          setStatus('✓ Sorted!', 'complete');
+        }
+      } catch (e) {
+        if (e.message !== 'Sorting stopped') throw e;
+      } finally {
+        sorting = false;
+        setControlsDisabled(false);
+      }
+    }
+
+    function stopSort() {
+      stopRequested = true;
+    }
+
+    // ── Event listeners ───────────────────────────────────────
+
+    startBtn.addEventListener('click', startSort);
+    stopBtn.addEventListener('click', stopSort);
+
+    resetBtn.addEventListener('click', () => {
+      if (sorting) stopSort();
+      generateAndRender(parseInt(sizeSlider.value, 10));
+    });
+
+    sizeSlider.addEventListener('input', () => {
+      sizeValue.textContent = sizeSlider.value;
+      if (!sorting) generateAndRender(parseInt(sizeSlider.value, 10));
+    });
+
+    speedSlider.addEventListener('input', () => {
+      speedValue.textContent = speedSlider.value + ' ms';
+    });
+
+    // ── Initialize ────────────────────────────────────────────
+    generateAndRender(parseInt(sizeSlider.value, 10));
+  </script>
+</body>
+</html>
